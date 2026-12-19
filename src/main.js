@@ -9,14 +9,37 @@ renderer.setSize( window.innerWidth, window.innerHeight);
 document.body.appendChild(renderer.domElement);
 
 const geometry = new THREE.BoxGeometry(1,1,1);
-const material = new THREE.MeshBasicMaterial({color:0x00ff00});
+const material = new THREE.MeshStandardMaterial({color:0x00ff00, emissive: 0x00ff00, emissiveIntensity: 1});
 const cube = new THREE.Mesh(geometry,material);
+cube.position.set(0,2,-1)
 scene.add(cube);
-camera.position.z = 5;
+camera.position.set(0, 1.6, 4)
+camera.lookAt(0,1.5,0)
 
+const roomWidth = 10;
+const roomDepth = 10;
+const roomHeight = 10;
+
+
+const floorGeometry = new THREE.PlaneGeometry(roomWidth, roomDepth); 
+const florMaterial = new THREE.MeshStandardMaterial({color:0x333333, side: THREE.DoubleSide, roughness: 0.85, metalness: 0.1, envMapIntensity: 0.4})
+const floor = new THREE.Mesh(floorGeometry, florMaterial);
+floor.rotation.x = -Math.PI/2;
+
+scene.add(floor);
+
+scene.add(new THREE.AxesHelper(1))
+const ambient = new THREE.AmbientLight(0xffffff, 0.5)
+scene.add(ambient);
+
+let pulseCenter = 1
+let pulseSwing = 1
+let pulseSpeed = 1000
 function animate( time ) {
   cube.rotation.x = time / 2000;
   cube.rotation.y = time / 1000;
+  const pulse = pulseCenter + pulseSwing * Math.sin(time /pulseSpeed)
+  material.emissiveIntensity = 0.2 + pulse *1.8
   renderer.render(scene,camera);
 }
 renderer.setAnimationLoop(animate);
