@@ -36,10 +36,6 @@ roof.rotation.x = -Math.PI/2;
 roof.position.y = roomHeight
 scene.add(roof);
 
-const near = 5;
-const far = 8;
-const fog = new THREE.Fog(0x000000, near, far);
-scene.fog = fog;
 
 function createWall(width, height, x, y, z, rotationY=0, wallColor=0x999999) {
   const wallGeometry = new THREE.PlaneGeometry(width, height);
@@ -79,14 +75,44 @@ createWall(roomDepth, roomHeight, roomWidth/2, roomHeight/2, 0, -Math.PI/2)
 createWall(roomDepth, roomHeight, -roomWidth/2, roomHeight/2, 0, -Math.PI/2)
 
 scene.add(new THREE.AxesHelper(1))
-const ambient = new THREE.AmbientLight(0xffffff, 0.05);
-scene.add(ambient);
 
 RectAreaLightUniformsLib.init();
-const light = new THREE.RectAreaLight(0xe6fff0, 80, 0.15, 2);
-light.position.set(1,4,1)
+const light = new THREE.RectAreaLight(0xe6fff0, 100, 0.15, 2);
+light.position.set(1,7,1)
 light.rotation.x = -Math.PI/2
 scene.add(light);
+
+const near = 3;
+const far = 7;
+const fog = new THREE.Fog(0x000000, near, far);
+scene.fog = fog;
+
+function createLabel(text, parent, width, height, x, y, z, rotationY=0, background='#ffffff',textColor='#000000', fontScale = 0.25) {
+  const pixelsPerUnit = 512;
+  const labelCanvas = document.createElement('canvas');
+  labelCanvas.width = width * pixelsPerUnit;
+  labelCanvas.height = height * pixelsPerUnit;
+  const ctx = labelCanvas.getContext('2d');
+  if (background) {
+    ctx.fillStyle = background;
+    ctx.fillRect(0,0, labelCanvas.width, labelCanvas.height);
+  }
+  ctx.font = `bold ${labelCanvas.height * fontScale}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = textColor;
+  ctx.fillText(text, labelCanvas.width/2,labelCanvas.height/2);
+
+  const labelTexture = new THREE.CanvasTexture(labelCanvas);
+  labelTexture.colorSpace = THREE.SRGBColorSpace;
+  const labelGeometry = new THREE.PlaneGeometry(width, height);
+  const labelMaterial = new THREE.MeshStandardMaterial({map:labelTexture, transparent: true});
+  const label = new THREE.Mesh(labelGeometry, labelMaterial);
+  label.position.set(x, y, z);
+  label.rotation.y = rotationY;
+  parent.add(label);
+  return label
+}
 
 const doorHeight = 2;
 const doorWidth = 1;
@@ -103,32 +129,21 @@ const knob = new THREE.Mesh(knobGeometry, knobMaterial);
 knob.position.set(doorWidth/2-0.15, 1-doorHeight/2-0.1, 0.6/2);
 door.add(knob);
 
+const exitGeometry = new THREE.BoxGeometry(0.1,0.5,0.8);
+const exitMaterial = new THREE.MeshStandardMaterial({color:0xffffff});
+const exitSign = new THREE.Mesh(exitGeometry, exitMaterial);
+exitSign.position.set(-roomWidth/2+0.1,2.4,1)
+scene.add(exitSign);
+
+createLabel("Exit", exitSign, 0.7, 0.35, 0.06, 0, 0, Math.PI/2, '#ffffff', '#ff0000', 0.5)
+
 const switchGeometry = new THREE.BoxGeometry(1,1,1.5);
 const switchMaterial = new THREE.MeshStandardMaterial({color:0xffffff});
 const Killswitch = new THREE.Mesh(switchGeometry, switchMaterial);
 Killswitch.position.set(0,2,roomDepth/2-0.1)
 scene.add(Killswitch);
 
-const labelCanvas = document.createElement('canvas');
-labelCanvas.width = 512;
-labelCanvas.height = 256;
-const ctx = labelCanvas.getContext('2d');
-ctx.fillStyle = '#ffffff';
-ctx.fillRect(0,0, labelCanvas.width, labelCanvas.height);
-ctx.font = 'bold 64px sans-serif';
-ctx.textAlign = 'center';
-ctx.textBaseline = 'middle';
-ctx.fillStyle = ('#000000');
-ctx.fillText("Kill Switch", labelCanvas.width/2,labelCanvas.height/2);
-
-const labelTexture = new THREE.CanvasTexture(labelCanvas);
-labelTexture.colorSpace = THREE.SRGBColorSpace;
-const labelGeometry = new THREE.PlaneGeometry(0.9, 0.45);
-const labelMaterial = new THREE.MeshStandardMaterial({map:labelTexture});
-const label = new THREE.Mesh(labelGeometry, labelMaterial);
-label.position.set(0,0,-(0.75 + 0.01));
-label.rotation.y = Math.PI;
-Killswitch.add(label)
+createLabel("Kill Switch", Killswitch, 0.9, 0.45, 0,0, -0.76, Math.PI);
 
 let pulseCenter = 1
 let pulseSwing = 1
