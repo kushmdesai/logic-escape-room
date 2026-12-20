@@ -1,5 +1,6 @@
 console.log("its working")
 import * as THREE from 'three';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js'
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera( 75, window.innerWidth / window.innerHeight, 0.1, 1000);
@@ -23,19 +24,24 @@ const roomHeight = 10;
 
 
 const floorGeometry = new THREE.PlaneGeometry(roomWidth, roomDepth); 
-const florMaterial = new THREE.MeshStandardMaterial({color:0xffffff, side: THREE.DoubleSide, roughness: 0.85, metalness: 0.1, envMapIntensity: 0.4})
+const florMaterial = new THREE.MeshStandardMaterial({color:0x555555, side: THREE.DoubleSide, roughness: 0.85, metalness: 0.1, envMapIntensity: 0.4})
 const floor = new THREE.Mesh(floorGeometry, florMaterial);
 floor.rotation.x = -Math.PI/2;
 scene.add(floor);
 
 const roofGeometry = new THREE.PlaneGeometry(roomWidth, roomDepth); 
-const roofMaterial = new THREE.MeshStandardMaterial({color:0xffffff, side: THREE.DoubleSide, roughness: 0.85, metalness: 0.1, envMapIntensity: 0.4})
+const roofMaterial = new THREE.MeshStandardMaterial({color:0xfffffff, side: THREE.DoubleSide, roughness: 0.85, metalness: 0.1, envMapIntensity: 0.4})
 const roof = new THREE.Mesh(roofGeometry, roofMaterial);
 roof.rotation.x = -Math.PI/2;
 roof.position.y = roomHeight
 scene.add(roof);
 
-function createWall(width, height, x, y, z, rotationY=0, wallColor=0xffffff) {
+const near = 5;
+const far = 8;
+const fog = new THREE.Fog(0x000000, near, far);
+scene.fog = fog;
+
+function createWall(width, height, x, y, z, rotationY=0, wallColor=0x999999) {
   const wallGeometry = new THREE.PlaneGeometry(width, height);
   const wallMaterial = new THREE.MeshStandardMaterial({color:wallColor, side:THREE.DoubleSide, roughness:0.85, metalness:0.1, envMapIntensity:0.4});
   const wall = new THREE.Mesh(wallGeometry, wallMaterial);
@@ -73,8 +79,14 @@ createWall(roomDepth, roomHeight, roomWidth/2, roomHeight/2, 0, -Math.PI/2)
 createWall(roomDepth, roomHeight, -roomWidth/2, roomHeight/2, 0, -Math.PI/2)
 
 scene.add(new THREE.AxesHelper(1))
-const ambient = new THREE.AmbientLight(0xffffff, 0.25);
+const ambient = new THREE.AmbientLight(0xffffff, 0.05);
 scene.add(ambient);
+
+RectAreaLightUniformsLib.init();
+const light = new THREE.RectAreaLight(0xe6fff0, 80, 0.15, 2);
+light.position.set(1,4,1)
+light.rotation.x = -Math.PI/2
+scene.add(light);
 
 const doorHeight = 2;
 const doorWidth = 1;
