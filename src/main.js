@@ -30,7 +30,7 @@ floor.rotation.x = -Math.PI/2;
 scene.add(floor);
 
 const roofGeometry = new THREE.PlaneGeometry(roomWidth, roomDepth); 
-const roofMaterial = new THREE.MeshStandardMaterial({color:0xfffffff, side: THREE.DoubleSide, roughness: 0.85, metalness: 0.1, envMapIntensity: 0.4})
+const roofMaterial = new THREE.MeshStandardMaterial({color:0xffffff, side: THREE.DoubleSide, roughness: 0.85, metalness: 0.1, envMapIntensity: 0.4})
 const roof = new THREE.Mesh(roofGeometry, roofMaterial);
 roof.rotation.x = -Math.PI/2;
 roof.position.y = roomHeight
@@ -46,27 +46,14 @@ function createWall(width, height, x, y, z, rotationY=0, wallColor=0x999999) {
   scene.add(wall)
 }
 
-const sensitivity = 0.003;
-const maxPitch = 1.5;
-let isDragging = false;
-
-renderer.domElement.style.touchAction = 'none';
-
-renderer.domElement.addEventListener('pointerdown', (e) => {
-  isDragging = true;
-  renderer.domElement.setPointerCapture(e.pointerId);
-});
-
-renderer.domElement.addEventListener('pointerup', (e) => {
-  isDragging = false;
-  renderer.domElement.releasePointerCapture(e.pointerId);
-});
-
 renderer.domElement.addEventListener('pointermove', (e) => {
-  if (!isDragging) return;
-  camera.rotation.y += e.movementX * sensitivity;
-  camera.rotation.x += e.movementY * sensitivity;
-  camera.rotation.x = Math.max(-maxPitch, Math.min(maxPitch, camera.rotation.x));
+  if (isDragging) {
+    camera.rotation.y += e.movementX * sensitivity;
+    camera.rotation.x += e.movementY * sensitivity;
+    camera.rotation.x = Math.max(-maxPitch, Math.min(maxPitch, camera.rotation.x));
+  } else {
+    renderer.domElement.style.cursor = getCliked(e) ? 'pointer' : 'default';
+  }
 });
 
 createWall(roomWidth, roomHeight, 0, roomHeight/2,-roomDepth/2)
@@ -144,6 +131,56 @@ Killswitch.position.set(0,2,roomDepth/2-0.1)
 scene.add(Killswitch);
 
 createLabel("Kill Switch", Killswitch, 0.9, 0.45, 0,0, -0.76, Math.PI);
+
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let downX = 0;
+let downY = 0;
+let killswitchActive = false;
+let isDragging = false;
+const sensitivity = 0.003;
+const maxPitch = 1.5;
+renderer.domElement.style.touchAction = 'none'
+
+door.userData.name = 'door';
+Killswitch.userData.name = 'killswitch';
+const interactables = [door, Killswitch];
+
+function getCliked(e) {
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(interactables, true);
+  if (hits.length == 0) return null;
+  let obj = hits[0].object;
+  while (obj && !obj.userData.name) obj = obj.parent;
+  return obj ? obj.userData.name : null;
+}
+
+function handleClick(name) {
+  if (name === 'door') {
+    console.log('door clicked');
+  } else if (name === 'killswitch'){
+    if (killswitchActive) console.log('kill switch pulled');
+    else console.log('kill switch is locked');
+  } 
+}
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  isDragging = true;
+  downX = e.clientX;
+  downY = e.clientY;
+  renderer.domElement.setPointerCapture(e.pointerId);
+});
+
+renderer.domElement.addEventListener('pointerup', (e) => {
+  isDragging = false;
+  renderer.domElement.releasePointerCapture(e.pointerId);
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) < 5) {
+    handleClick(getCliked(e))
+  }
+});
+
 
 let pulseCenter = 1
 let pulseSwing = 1
