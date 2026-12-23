@@ -48,6 +48,7 @@ function createWall(width, height, x, y, z, rotationY=0, wallColor=0x999999) {
 
 renderer.domElement.addEventListener('pointermove', (e) => {
   if (isDragging) {
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) > 5) closeCover();
     camera.rotation.y += e.movementX * sensitivity;
     camera.rotation.x += e.movementY * sensitivity;
     camera.rotation.x = Math.max(-maxPitch, Math.min(maxPitch, camera.rotation.x));
@@ -125,12 +126,33 @@ scene.add(exitSign);
 createLabel("Exit", exitSign, 0.7, 0.35, 0.06, 0, 0, Math.PI/2, '#ffffff', '#ff0000', 0.5)
 
 const switchGeometry = new THREE.BoxGeometry(1,1,1.5);
-const switchMaterial = new THREE.MeshStandardMaterial({color:0xffffff});
-const Killswitch = new THREE.Mesh(switchGeometry, switchMaterial);
+const sideMaterial = new THREE.MeshStandardMaterial({color:0x333333, side: THREE.DoubleSide})
+const frontMaterial = new THREE.MeshStandardMaterial({color:0xffffff, side: THREE.DoubleSide, transparent:true, opacity:1});
+const Killswitch = new THREE.Mesh(switchGeometry, [sideMaterial, sideMaterial, sideMaterial, sideMaterial, sideMaterial, frontMaterial]);
 Killswitch.position.set(0,2,roomDepth/2-0.1)
 scene.add(Killswitch);
 
-createLabel("Kill Switch", Killswitch, 0.9, 0.45, 0,0, -0.76, Math.PI);
+const killLabel = createLabel("Kill Switch", Killswitch, 0.9, 0.45, 0,0, -0.76, Math.PI);
+
+const lever = new THREE.Mesh(
+  new THREE.BoxGeometry(0.15, 0.6, 0.15),
+  new THREE.MeshStandardMaterial({color:0xff0000, emissive:0x550000})
+);
+Killswitch.add(lever)
+
+const offLabel = createLabel('OFF', Killswitch, 0.3, 0.15,  0.3, 0.1, 0.09, Math.PI, null, '#ff4444', 0.6);
+const onLabel  = createLabel('ON',  Killswitch, 0.3, 0.15, -0.3, 0.1, 0.09, Math.PI, null, '#44ff44', 0.6);
+
+function enableGlow(label) {
+  label.material.emissive.set(0xffffff);
+  label.material.emissiveMap = label.material.map;
+  label.material.needsUpdate = true;
+}
+enableGlow(offLabel);
+enableGlow(onLabel);
+
+offLabel.material.emissiveIntensity = 1.5;
+onLabel.material.emissiveIntensity = 0.3;
 
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
@@ -158,12 +180,15 @@ function getCliked(e) {
 }
 
 function handleClick(name) {
+  if (name !== 'killswitch') closeCover();
+
   if (name === 'door') {
-    console.log('door clicked');
-  } else if (name === 'killswitch'){
-    if (killswitchActive) console.log('kill switch pulled');
-    else console.log('kill switch is locked');
-  } 
+    if (doorUnlocked) console.log('door opens');
+    else console.log('door is locked');
+  } else if (name === 'killswitch') {
+    if (!coverOpen) openCover();
+    else pullLever();
+  }
 }
 
 renderer.domElement.addEventListener('pointerdown', (e) => {
@@ -185,7 +210,52 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 let pulseCenter = 1
 let pulseSwing = 1
 let pulseSpeed = 1000
+let coverOpen = false;
+let prevTime = 0;
+let coverTarget = 1;
+let leverPulled = false;
+let doorUnlocked = false;
+const leverOffAngle = -0.6;
+const leverOnAngle = 0.6;
+let leverTarget = leverOffAngle;
+lever.rotation.z = leverOffAngle;
+
+function pullLever() {
+  if (leverPulled) return;
+  leverPulled = true;
+  doorUnlocked = true;
+  leverTarget = leverOnAngle;
+  offLabel.material.emissiveIntensity = 0.3;
+  onLabel.material.emissiveIntensity = 1.5;
+}
+
+function openCover() {
+  coverOpen = true;
+  coverTarget = 0;
+}
+
+function closeCover() {
+  if (!coverOpen || leverPulled) return;
+  coverOpen = false;
+  coverTarget = 1;
+}
 function animate( time ) {
+  const delta = (time - prevTime) / 1000;
+  prevTime = time;
+  const step = delta * 1.5;
+  if (frontMaterial.opacity < coverTarget) {
+    frontMaterial.opacity = Math.min(coverTarget, frontMaterial.opacity + step);
+  } else if (frontMaterial.opacity > coverTarget) {
+    frontMaterial.opacity = Math.max(coverTarget, frontMaterial.opacity - step)
+  }
+  const leverStep = delta * 3;
+  if (lever.rotation.z < leverTarget) {
+    lever.rotation.z = Math.min(leverTarget, lever.rotation.z + leverStep);
+  } else if (lever.rotation.z > leverTarget) {
+    lever.rotation.z = Math.max(leverTarget, lever.rotation.z - leverStep);
+  }
+  killLabel.material.opacity = frontMaterial.opacity;
+  killLabel.visible = frontMaterial.opacity > 0;
   cube.rotation.x = time / 2000;
   cube.rotation.y = time / 1000;
   const pulse = pulseCenter + pulseSwing * Math.sin(time /pulseSpeed)
